@@ -1,0 +1,4 @@
+# NetShield - Network Intrusion Detection System (NIDS)
+# Python Dependencies (Python 3.10+ recommended)
+Flask>=3.0.3,<4.0.0
+Werkzeug>=3.0.3,<4.0.0

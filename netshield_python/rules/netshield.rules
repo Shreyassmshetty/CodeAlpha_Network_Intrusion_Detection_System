@@ -1,0 +1,61 @@
+# ==============================================================================
+# NetShield - Custom Suricata Detection Rules (Controlled Local Lab Environment)
+# SID Range: 9000001 - 9000012 (Local Custom Rules)
+# Mode:      ALERT ONLY (Passive IDS — never drops or blocks traffic)
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# 1. PORT SCANNING INDICATORS
+# ------------------------------------------------------------------------------
+
+# SID 9000001: TCP SYN Port Scan (High rate of SYN packets from a single source)
+alert tcp any any -> $HOME_NET any (msg:"NETSHIELD Port Scan Indicator - Rapid TCP SYN Sweep"; flags:S,12; threshold:type both, track by_src, count 15, seconds 10; classtype:attempted-recon; priority:2; sid:9000001; rev:1;)
+
+# SID 9000002: TCP NULL Scan (No TCP flags set — classic stealth reconnaissance)
+alert tcp any any -> $HOME_NET any (msg:"NETSHIELD Port Scan Indicator - TCP NULL Scan Detected"; flags:0; classtype:attempted-recon; priority:2; sid:9000002; rev:1;)
+
+# SID 9000003: TCP XMAS Scan (FIN, PSH, URG flags set simultaneously)
+alert tcp any any -> $HOME_NET any (msg:"NETSHIELD Port Scan Indicator - TCP XMAS Tree Scan Detected"; flags:FPU; classtype:attempted-recon; priority:2; sid:9000003; rev:1;)
+
+# ------------------------------------------------------------------------------
+# 2. SUSPICIOUS CONNECTION ATTEMPTS & REPEATED CONNECTIONS
+# ------------------------------------------------------------------------------
+
+# SID 9000004: Repeated SSH Connection Attempts (Potential Brute-Force)
+alert tcp any any -> $HOME_NET 22 (msg:"NETSHIELD Suspicious Connection - Repeated SSH Brute-Force Attempts"; flags:S; flow:to_server; threshold:type both, track by_src, count 6, seconds 30; classtype:attempted-admin; priority:1; sid:9000004; rev:1;)
+
+# SID 9000005: Cleartext Telnet Connection Attempt (Deprecated insecure protocol)
+alert tcp any any -> $HOME_NET 23 (msg:"NETSHIELD Suspicious Connection - Cleartext Telnet Access Attempt"; flags:S; flow:to_server; classtype:policy-violation; priority:2; sid:9000005; rev:1;)
+
+# SID 9000006: Repeated SMB Port 445 Connection Attempts (Lateral Movement Probe)
+alert tcp any any -> $HOME_NET 445 (msg:"NETSHIELD Repeated Connection - Rapid SMB Port 445 Probing"; flags:S; threshold:type both, track by_src, count 5, seconds 15; classtype:attempted-recon; priority:1; sid:9000006; rev:1;)
+
+# ------------------------------------------------------------------------------
+# 3. UNUSUAL ICMP TRAFFIC
+# ------------------------------------------------------------------------------
+
+# SID 9000007: High-Frequency ICMP Echo Sweep / Ping Flood Indicator
+alert icmp any any -> $HOME_NET any (msg:"NETSHIELD Unusual ICMP Traffic - Rapid ICMP Echo Sweep"; itype:8; threshold:type both, track by_src, count 20, seconds 10; classtype:misc-activity; priority:3; sid:9000007; rev:1;)
+
+# SID 9000008: Oversized ICMP Payload (Potential Covert Channel / ICMP Tunneling)
+alert icmp any any -> $HOME_NET any (msg:"NETSHIELD Unusual ICMP Traffic - Oversized ICMP Payload (>512 bytes)"; itype:8; dsize:>512; classtype:bad-unknown; priority:2; sid:9000008; rev:1;)
+
+# ------------------------------------------------------------------------------
+# 4. KNOWN MALICIOUS TRAFFIC SIGNATURES (SAFE LAB SIGNATURES)
+# ------------------------------------------------------------------------------
+
+# SID 9000009: EICAR Standard Anti-Malware Test File over HTTP (Industry-safe test signature)
+alert http any any -> $HOME_NET any (msg:"NETSHIELD Malware Signature - EICAR Standard Test String Detected"; flow:established; content:"X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*"; classtype:trojan-activity; priority:1; sid:9000009; rev:1;)
+
+# SID 9000010: Automated Web Vulnerability Scanner User-Agent (Nikto / SQLMap / Nmap)
+alert http any any -> $HOME_NET any (msg:"NETSHIELD Known Scanner Signature - Automated Web Recon User-Agent"; flow:established,to_server; http.user_agent; pcre:"/(nikto|sqlmap|nmap scripting engine|masscan|dirbuster)/i"; classtype:web-application-attack; priority:2; sid:9000010; rev:1;)
+
+# ------------------------------------------------------------------------------
+# 5. SUSPICIOUS NETWORK ACTIVITY
+# ------------------------------------------------------------------------------
+
+# SID 9000011: HTTP SQL Injection Pattern Indicator in URI (Safe detection rule)
+alert http any any -> $HOME_NET any (msg:"NETSHIELD Suspicious Activity - Potential SQL Injection URI Pattern"; flow:established,to_server; http.uri; pcre:"/(union(\s|%20)+select|or(\s|%20)+1=1|information_schema)/i"; classtype:web-application-attack; priority:1; sid:9000011; rev:1;)
+
+# SID 9000012: Suspicious Long DNS Query Label (Potential DNS Tunneling / Exfiltration)
+alert dns any any -> any 53 (msg:"NETSHIELD Suspicious Activity - Abnormally Long DNS Query"; dns.query; content:"."; pcre:"/^[a-zA-Z0-9_-]{48,}\./"; classtype:bad-unknown; priority:3; sid:9000012; rev:1;)

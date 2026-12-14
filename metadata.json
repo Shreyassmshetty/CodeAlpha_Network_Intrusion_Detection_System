@@ -1,0 +1,6 @@
+{
+  "name": "NetShield — Network Intrusion Detection System (NIDS)",
+  "description": "SOC-grade Network Intrusion Detection System (NIDS) dashboard powered by Suricata EVE JSON log analysis, alert triage, visualizations, safe incident response playbooks, and a complete modular Python/Flask/Suricata internship kit.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

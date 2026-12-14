@@ -1,0 +1,146 @@
+%YAML 1.1
+---
+# ==============================================================================
+# NetShield - Suricata NIDS Configuration (Authorized Local Lab Environment)
+# Version: Suricata 7.x compatible
+# Usage:   sudo suricata -c config/suricata.yaml -i <INTERFACE>
+# Test:    sudo suricata -T -c config/suricata.yaml
+# ==============================================================================
+
+vars:
+  address-groups:
+    # Adjust HOME_NET to match your authorized local lab subnet (RFC 1918)
+    HOME_NET: "[192.168.0.0/16,10.0.0.0/8,172.16.0.0/12]"
+    EXTERNAL_NET: "!$HOME_NET"
+    HTTP_SERVERS: "$HOME_NET"
+    SSH_SERVERS: "$HOME_NET"
+    DNS_SERVERS: "$HOME_NET"
+
+  port-groups:
+    HTTP_PORTS: "80,8080,8000,5000"
+    SSH_PORTS: "22"
+    TELNET_PORTS: "23"
+    SMB_PORTS: "139,445"
+    SHELLCODE_PORTS: "!80"
+
+# Default directory where Suricata writes logs (ensure writable by suricata user)
+default-log-dir: /var/log/suricata/
+
+# Sensor statistics interval
+stats:
+  enabled: yes
+  interval: 30
+
+# Passive packet capture configuration (non-blocking IDS mode only)
+# Never enables inline IPS drop/reject rules.
+af-packet:
+  - interface: eth0
+    cluster-id: 99
+    cluster-type: cluster_flow
+    defrag: yes
+    use-mmap: yes
+    tpacket-v3: yes
+    ring-size: 2048
+
+# Fallback pcap capture for macOS / VM interfaces without AF_PACKET
+pcap:
+  - interface: eth0
+
+# Structured EVE JSON Output consumed by NetShield Python backend
+outputs:
+  - eve-log:
+      enabled: yes
+      filetype: regular
+      filename: eve.json
+      pcap-file: false
+      community-id: true
+      community-id-seed: 0
+      types:
+        - alert:
+            payload: no
+            payload-printable: yes
+            packet: no
+            metadata: yes
+            tagged-packets: yes
+        - anomaly:
+            enabled: yes
+            types:
+              decode: yes
+              stream: yes
+              applayer: yes
+        - http:
+            extended: yes
+        - dns:
+            query: yes
+            answer: yes
+        - tls:
+            extended: yes
+        - flow
+        - stats:
+            totals: yes
+            threads: no
+            deltas: yes
+
+  - fast:
+      enabled: yes
+      filename: fast.log
+      append: yes
+
+# Application layer protocol parsers
+app-layer:
+  protocols:
+    tls:
+      enabled: yes
+      detection-ports:
+        dp: 443
+    http:
+      enabled: yes
+      libhtp:
+        default-config:
+          personality: IDS
+          request-body-limit: 100kb
+          response-body-limit: 100kb
+    dns:
+      tcp:
+        enabled: yes
+        detection-ports:
+          dp: 53
+      udp:
+        enabled: yes
+        detection-ports:
+          dp: 53
+    ssh:
+      enabled: yes
+    smb:
+      enabled: yes
+      detection-ports:
+        dp: 139, 445
+
+# Stream reassembly settings
+stream:
+  memcap: 64mb
+  checksum-validation: no
+  inline: no
+  reassembly:
+    memcap: 256mb
+    depth: 1mb
+
+# Custom NetShield detection ruleset
+default-rule-path: /etc/suricata/rules
+rule-files:
+  - netshield.rules
+
+classification-file: /etc/suricata/classification.config
+reference-config-file: /etc/suricata/reference.config
+threshold-file: /etc/suricata/threshold.config
+
+# Security & Operational Logging
+logging:
+  default-log-level: notice
+  outputs:
+    - console:
+        enabled: yes
+    - file:
+        enabled: yes
+        level: info
+        filename: /var/log/suricata/suricata.log

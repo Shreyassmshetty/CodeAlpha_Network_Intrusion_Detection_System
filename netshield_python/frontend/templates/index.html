@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>NetShield — Network Intrusion Detection System (NIDS)</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
+    <script src="{{ url_for('static', filename='js/dashboard.js') }}" defer></script>
+  </head>
+  <body>
+    <div class="layout">
+      <aside class="sidebar">
+        <div class="brand">NetShield NIDS</div>
+        <nav class="nav">
+          <button class="nav-btn active" data-view="overview">Overview</button>
+          <button class="nav-btn" data-view="alerts">Alerts &amp; Triage</button>
+          <button class="nav-btn" data-view="events">Network Activity</button>
+          <button class="nav-btn" data-view="rules">Detection Rules</button>
+        </nav>
+        <div class="sidebar-footer">
+          <div class="status-label">Passive IDS Mode Only</div>
+          <div class="status-sub" id="suricata-status-text">Checking Suricata...</div>
+        </div>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <div>
+            <h1 id="page-title">Security Overview</h1>
+            <p class="subtitle" id="source-banner">Loading monitoring status...</p>
+          </div>
+          <div class="actions">
+            <button id="btn-mode-real" class="btn">Live Suricata</button>
+            <button id="btn-mode-test" class="btn">Load Test EVE Data</button>
+            <a href="/api/alerts/export" class="btn btn-primary">Export CSV</a>
+          </div>
+        </header>
+
+        <section id="view-overview" class="view active">
+          <div class="kpi-grid">
+            <div class="kpi"><span class="kpi-label">Total Alerts</span><strong id="kpi-total" class="mono">0</strong></div>
+            <div class="kpi"><span class="kpi-label">Critical</span><strong id="kpi-critical" class="mono sev-critical">0</strong></div>
+            <div class="kpi"><span class="kpi-label">High</span><strong id="kpi-high" class="mono sev-high">0</strong></div>
+            <div class="kpi"><span class="kpi-label">Medium</span><strong id="kpi-medium" class="mono sev-medium">0</strong></div>
+            <div class="kpi"><span class="kpi-label">Low</span><strong id="kpi-low" class="mono sev-low">0</strong></div>
+            <div class="kpi"><span class="kpi-label">Monitored Events</span><strong id="kpi-events" class="mono">0</strong></div>
+          </div>
+
+          <div class="chart-grid">
+            <div class="panel"><h2>Alerts Over Time</h2><canvas id="chart-timeline"></canvas></div>
+            <div class="panel"><h2>Severity Distribution</h2><canvas id="chart-severity"></canvas></div>
+            <div class="panel"><h2>Protocol Distribution</h2><canvas id="chart-protocol"></canvas></div>
+            <div class="panel"><h2>Top Source IP Addresses</h2><canvas id="chart-src-ip"></canvas></div>
+          </div>
+        </section>
+
+        <section id="view-alerts" class="view">
+          <div class="toolbar">
+            <input type="text" id="filter-ip" placeholder="Search source/destination IP or message..." />
+            <select id="filter-severity">
+              <option value="all">All Severities</option>
+              <option value="critical">Critical</option>
+              <option value="high">High</option>
+              <option value="medium">Medium</option>
+              <option value="low">Low</option>
+            </select>
+          </div>
+          <div class="panel">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Alert ID</th>
+                  <th>Timestamp</th>
+                  <th>Source IP</th>
+                  <th>Destination IP</th>
+                  <th>Protocol</th>
+                  <th>Severity</th>
+                  <th>Detection Message</th>
+                  <th>Source</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="alerts-tbody"></tbody>
+            </table>
+          </div>
+          <div id="alert-detail" class="panel hidden"></div>
+        </section>
+
+        <section id="view-events" class="view">
+          <div class="panel">
+            <h2>Recent Network Activity (Suricata EVE Stream)</h2>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Timestamp</th>
+                  <th>Type</th>
+                  <th>Source</th>
+                  <th>Destination</th>
+                  <th>Protocol</th>
+                  <th>Summary</th>
+                </tr>
+              </thead>
+              <tbody id="events-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="view-rules" class="view">
+          <div class="panel">
+            <h2>Configured Suricata Rules (rules/netshield.rules)</h2>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>SID</th>
+                  <th>Protocol</th>
+                  <th>Priority</th>
+                  <th>Class Type</th>
+                  <th>Detection Message</th>
+                </tr>
+              </thead>
+              <tbody id="rules-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>
